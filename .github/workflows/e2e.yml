@@ -1,0 +1,76 @@
+name: E2E CI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  chromium:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:18.7
+        env:
+          POSTGRES_USER: productpulse
+          POSTGRES_PASSWORD: disposable-ci
+          POSTGRES_DB: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U productpulse -d postgres"
+          --health-interval 5s --health-timeout 3s --health-retries 15
+    env:
+      CI_DATABASE_URL: postgresql+psycopg://productpulse:disposable-ci@127.0.0.1:5432/postgres
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.12.12'
+      - run: |
+          python -m pip install --only-binary=:all: -r requirements-ci.txt
+          python -m pip check
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24.11.1'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: python -m scripts.ci_databases e2e
+      - run: npm ci
+        working-directory: frontend
+      - run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      - name: Small smoke and Medium regression
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p .tmp-db/ci-reports
+          start_api() {
+            DATABASE_URL="$1" python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 > ".tmp-db/ci-reports/api-$2.log" 2>&1 &
+            api_pid=$!
+            for i in {1..40}; do
+              if curl -fsS http://127.0.0.1:8000/ready; then return 0; fi
+              if ! kill -0 "$api_pid" 2>/dev/null; then return 1; fi
+              sleep 1
+            done
+            return 1
+          }
+          trap 'kill "${api_pid:-}" 2>/dev/null || true' EXIT
+          start_api "$SMALL_DB" small
+          (cd frontend && PLAYWRIGHT_HTML_OUTPUT_DIR=playwright-report/small npm run e2e -- small.spec.ts --reporter=line,html --output=test-results/small)
+          kill "$api_pid"
+          wait "$api_pid" || true
+          start_api "$MEDIUM_DB" medium
+          (cd frontend && PLAYWRIGHT_HTML_OUTPUT_DIR=playwright-report/medium npm run e2e -- --grep-invert '@small' --reporter=line,html --output=test-results/medium)
+        env:
+          PLAYWRIGHT_HTML_OPEN: never
+          PRODUCTPULSE_E2E_SCREENSHOTS: test-results/screenshots
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: failure()
+        with:
+          name: chromium-diagnostics
+          path: |
+            frontend/playwright-report
+            frontend/test-results
+            .tmp-db/ci-reports/api-*.log
+          include-hidden-files: true
+          retention-days: 7

@@ -1,0 +1,72 @@
+x-app: &app
+  image: productpulse-backend:local
+  build:
+    context: .
+    dockerfile: backend/Dockerfile
+  environment:
+    DATABASE_URL: ${COMPOSE_DATABASE_URL:?Set COMPOSE_DATABASE_URL in .env}
+    DEVELOPMENT: "false"
+    DB_STATEMENT_TIMEOUT_MS: ${DB_STATEMENT_TIMEOUT_MS:-15000}
+  networks: [data]
+
+services:
+  postgres:
+    image: postgres:18.7
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-productpulse}
+      POSTGRES_USER: ${POSTGRES_USER:-productpulse}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      TZ: UTC
+      PGTZ: UTC
+    command: ["postgres", "-c", "timezone=UTC"]
+    networks: [data]
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  migrations:
+    <<: *app
+    command: ["python", "-m", "alembic", "upgrade", "head"]
+    healthcheck:
+      disable: true
+    depends_on:
+      postgres:
+        condition: service_healthy
+  backend:
+    <<: *app
+    networks: [data, web]
+    depends_on:
+      migrations:
+        condition: service_completed_successfully
+  frontend:
+    build: ./frontend
+    init: true
+    ports:
+      - "127.0.0.1:${APP_PORT:-8080}:8080"
+    networks: [web]
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+  demo:
+    <<: *app
+    profiles: [demo]
+    command: ["python", "-m", "pipelines.demo", "--size", "${DEMO_SIZE:-small}"]
+    healthcheck:
+      disable: true
+    volumes:
+      - ./data/raw:/datasets
+    depends_on:
+      migrations:
+        condition: service_completed_successfully
+
+volumes:
+  pgdata:
+
+networks:
+  data:
+    internal: true
+  web:

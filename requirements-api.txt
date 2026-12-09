@@ -1,0 +1,9 @@
+-r requirements-db.txt
+fastapi==0.135.1
+uvicorn==0.41.0
+pydantic==2.12.5
+pydantic-settings==2.14.2
+httpx==0.28.1
+numpy==2.4.4
+scipy==1.17.1
+statsmodels==0.15.0

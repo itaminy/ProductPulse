@@ -1,0 +1,90 @@
+x-airflow: &airflow
+  image: productpulse-airflow:local
+  build:
+    context: .
+    dockerfile: orchestration/Dockerfile
+  profiles: [orchestration]
+  init: true
+  environment: &airflow-environment
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__CORE__PARALLELISM: "2"
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"
+    AIRFLOW__CORE__DEFAULT_TIMEZONE: utc
+    AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_USERS: portfolio:admin
+    AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW_FERNET_KEY:?Set AIRFLOW_FERNET_KEY}
+    AIRFLOW__API_AUTH__JWT_SECRET: ${AIRFLOW_JWT_SECRET:?Set AIRFLOW_JWT_SECRET}
+    AIRFLOW__API__SECRET_KEY: ${AIRFLOW_API_SECRET:?Set AIRFLOW_API_SECRET}
+    AIRFLOW__CORE__EXECUTION_API_SERVER_URL: http://airflow-api:8080/execution/
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: ${AIRFLOW_METADATA_URL:?Set AIRFLOW_METADATA_URL}
+    PRODUCTPULSE_INGEST_SCHEDULE: ${PRODUCTPULSE_INGEST_SCHEDULE:-}
+    PRODUCTPULSE_QUALITY_SCHEDULE: ${PRODUCTPULSE_QUALITY_SCHEDULE:-}
+    PRODUCTPULSE_REPORT_SCHEDULE: ${PRODUCTPULSE_REPORT_SCHEDULE:-}
+  networks: [orchestration]
+  volumes:
+    - airflow-logs:/opt/airflow/logs
+  depends_on: &airflow-dependencies
+    airflow-init:
+      condition: service_completed_successfully
+    migrations:
+      condition: service_completed_successfully
+
+services:
+  airflow-db:
+    image: postgres:16.13
+    profiles: [orchestration]
+    networks: [orchestration]
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_DB: airflow
+      POSTGRES_PASSWORD: ${AIRFLOW_DB_PASSWORD:?Set AIRFLOW_DB_PASSWORD}
+      TZ: UTC
+    volumes:
+      - airflow-metadata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "airflow", "-d", "airflow"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+  airflow-init:
+    <<: *airflow
+    command: ["airflow", "db", "migrate"]
+    depends_on:
+      airflow-db:
+        condition: service_healthy
+  airflow-api:
+    <<: *airflow
+    command: ["airflow", "api-server"]
+    ports:
+      - "127.0.0.1:${AIRFLOW_PORT:-8081}:8080"
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://127.0.0.1:8080/api/v2/monitor/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+  airflow-scheduler:
+    <<: *airflow
+    command: ["airflow", "scheduler"]
+    environment:
+      <<: *airflow-environment
+      DATABASE_URL: ${COMPOSE_DATABASE_URL:?Set COMPOSE_DATABASE_URL}
+    networks: [orchestration, data]
+    volumes:
+      - airflow-logs:/opt/airflow/logs
+      - airflow-reports:/opt/airflow/reports
+      - ./data/raw:/datasets:ro
+    depends_on:
+      <<: *airflow-dependencies
+      airflow-api:
+        condition: service_healthy
+  airflow-dag-processor:
+    <<: *airflow
+    command: ["airflow", "dag-processor"]
+
+networks:
+  orchestration:
+
+volumes:
+  airflow-metadata:
+  airflow-logs:
+  airflow-reports:

@@ -1,0 +1,60 @@
+{
+  "timezone": "UTC",
+  "snapshot_at": "2025-05-01T00:00:00Z",
+  "currency": "USD",
+  "users": [
+    {"user": "A", "registered_at": "2025-03-01T00:00:00Z", "channel": "referral"},
+    {"user": "B", "registered_at": "2025-03-01T00:00:00Z", "channel": "referral"},
+    {"user": "C", "registered_at": "2025-03-15T00:00:00Z", "channel": "organic_search"},
+    {"user": "D", "registered_at": "2025-03-31T00:00:00Z", "channel": "referral"}
+  ],
+  "activity_event_type": "task_created",
+  "activity_event_default_time": "10:00:00Z",
+  "activity_days_by_user": {
+    "A": ["2025-03-01", "2025-03-02", "2025-03-25", "2025-03-31", "2025-03-31"],
+    "B": ["2025-03-01", "2025-03-03"],
+    "C": ["2025-03-15", "2025-03-30"],
+    "D": ["2025-03-31"]
+  },
+  "non_activity_events": [
+    {"user": "A", "type": "pricing_viewed", "occurred_at": "2025-03-10T08:00:00Z"},
+    {"user": "A", "type": "checkout_started", "occurred_at": "2025-03-10T08:30:00Z"},
+    {"user": "B", "type": "pricing_viewed", "occurred_at": "2025-03-10T08:00:00Z"},
+    {"user": "B", "type": "checkout_started", "occurred_at": "2025-03-12T08:30:00Z"}
+  ],
+  "plan_versions": {
+    "basic": {"price": "9.00", "billing_months": 1},
+    "pro": {"price": "19.00", "billing_months": 1},
+    "annual": {"price": "120.00", "billing_months": 12}
+  },
+  "paid_state_changes": [
+    {"user": "A", "effective_at": "2025-03-10T08:31:00Z", "plan": "basic"},
+    {"user": "B", "effective_at": "2025-03-12T08:31:00Z", "plan": "pro"},
+    {"user": "C", "effective_at": "2025-03-30T08:31:00Z", "plan": "annual"},
+    {"user": "B", "effective_at": "2025-04-15T08:31:00Z", "plan": null}
+  ],
+  "payments": [
+    {"id": "p1", "user": "A", "kind": "charge", "amount": "9.00", "occurred_at": "2025-03-10T08:31:00Z"},
+    {"id": "p2", "user": "B", "kind": "charge", "amount": "19.00", "occurred_at": "2025-03-12T08:31:00Z"},
+    {"id": "p3", "user": "A", "kind": "refund", "amount": "4.00", "refund_of_id": "p1", "occurred_at": "2025-03-20T00:00:00Z"},
+    {"id": "p4", "user": "C", "kind": "charge", "amount": "120.00", "occurred_at": "2025-03-30T08:31:00Z"},
+    {"id": "p5", "user": "B", "kind": "refund", "amount": "19.00", "refund_of_id": "p2", "occurred_at": "2025-04-02T00:00:00Z"}
+  ],
+  "marketing_spend": [{"channel": "referral", "spend_date": "2025-03-01", "amount": "30.00"}],
+  "expected": {
+    "dau_2025_03_31": 2,
+    "rolling_wau_2025_03_31": 3,
+    "rolling_mau_2025_03_31": 4,
+    "stickiness_2025_03_31": "1/2",
+    "retention_d1_2025_03_01_cohort": "1/2",
+    "retention_d45_2025_03_31_cohort_at_snapshot": null,
+    "pricing_to_checkout_march_24h": "1/2",
+    "april_paid_churn": "1/3",
+    "mrr_before_2025_04_01": "38.00",
+    "arr_before_2025_04_01": "456.00",
+    "march_arpu": "36.00",
+    "march_arppu": "48.00",
+    "ltv_30_days_2025_03_01_cohort": "12.00",
+    "cac_30_days_referral_2025_03_01_cohort": "15.00"
+  }
+}
