@@ -89,7 +89,7 @@ npm --prefix frontend run test
 npm --prefix frontend run build
 ```
 
-The final Windows regression on isolated PostgreSQL passed **83 platform Pytest cases, 11 GA4 fixture cases, 15 Vitest cases and 30 Playwright scenarios**. Alembic, SQL-to-API reconciliation and Small ETL replay passed. Compose configuration and GitHub Actions syntax passed local validation. Container execution, Airflow DAG execution and GitHub-hosted workflow runs still require their respective runners. [Test methodology](docs/testing.md) · [CI/CD workflows](docs/ci_cd.md)
+The final Windows regression on isolated PostgreSQL passed **83 platform Pytest cases, 11 GA4 fixture cases, 15 Vitest cases and 30 Playwright scenarios**. Alembic, SQL-to-API reconciliation and Small ETL replay passed. GitHub Actions verified the backend and Chromium and built and started the application containers in Compose smoke. Airflow DAG execution still requires a separate runtime check. [Test methodology](docs/testing.md) · [CI/CD workflows](docs/ci_cd.md) · [GitHub Actions results](https://github.com/itaminy/ProductPulse/actions)
 
 The Full diagnostic measured Activity at 20.59 s, Churn Trend at 21.88 s and Overview at 11.36 s on PostgreSQL 18.6 before refreshing statistics. These are PostgreSQL execution times from one local run. A larger session-specific memory allowance reduced spill blocks without an observed latency improvement in that run. [Full diagnostics and limited HTTP load tests](docs/performance.md)
 
