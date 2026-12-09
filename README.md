@@ -111,6 +111,8 @@ The standalone case reconciled 12 BigQuery Studio exports covering **4,295,584 e
 
 The local stack is designed for portfolio analysis with synthetic data. A public deployment would need authentication, TLS, narrowly scoped database roles and planned resource limits. Full query tuning remains an investigation, and the production build reports a large Plotly chunk. The GA4 conclusions apply to the observed sample and period. [Roadmap](docs/roadmap.md) · [Security notes](docs/security.md)
 
+The full and production npm audits reported zero findings on 9 December 2026. The security notes record the audited dependency chains and the scope of that result.
+
 ## License
 
 The original ProductPulse code is available under the [MIT License](LICENSE). Third-party dependencies, assets and data retain their respective licenses and terms. The GA4 case uses Google's public, obfuscated ecommerce sample through BigQuery. Source data and local CSV exports are excluded from the repository. [Google's GA4 sample dataset documentation](https://developers.google.com/analytics/bigquery/web-ecommerce-demo-dataset)
